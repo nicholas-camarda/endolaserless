@@ -1,129 +1,85 @@
 # Endolaserless
 
-## Overview
+R code for the retinal nonperfusion analysis of the Laserless Study ([NCT02976012](https://clinicaltrials.gov/study/NCT02976012)), a randomized trial of aflibercept every 8 weeks (q8) or every 16 weeks (q16) after vitrectomy without endolaser for vitreous hemorrhage from proliferative diabetic retinopathy. The scripts measure how the nonperfusion index (NPI) changed over three years and how that change related to dosing schedule and to as-needed (PRN) injections.
 
-This repository is the canonical local codebase for the broader Endolaserless analysis workspace around the Laserless Study (NCT02976012), a prospective randomized trial of aflibercept monotherapy after endolaserless vitrectomy for proliferative diabetic retinopathy-related vitreous hemorrhage.
+<img src="docs/Figure1.png" width="480" alt="NPI for each eye at weeks 4, 52, 104 and 152, with q8 eyes as squares and q16 eyes as circles">
 
-The project currently has two analysis tracks:
+*Manuscript Figure 1: NPI at weeks 4, 52, 104 and 152 by dosing schedule. [Figure 2](docs/Figure2.png), [Figure 3](docs/Figure3.png) and [Supplementary Figure 1](docs/SupplementalFigure1.png) are in `docs/`.*
 
-- `npi_project`: the active nonperfusion index (NPI) and PRN injection workflow that supports the submitted manuscript
-- `neovascularization_project`: an intentionally scaffold-only track whose endpoint inventory, processed tables, and analysis pipeline have not been finalized yet
+## Research questions
 
-The local repo is the source of truth for scripts and workflow definitions. Historical OpenSpec records remain as project context; new changes use Superpowers plans and test-driven development.
+1. Did NPI change between week 4 and weeks 52, 104 and 152?
+2. Did the change in NPI differ between the q8 and q16 schedules?
+3. Did the number of PRN injections differ between the schedules?
+4. Within each schedule, was the cumulative number of injections associated with NPI?
 
-## Runtime Configuration
+## Data access
 
-Path resolution is centralized in `scripts/project_paths.R`. It supports:
+The analysis reads participant-level trial data from three Excel workbooks: the NPI and scheduled-injection workbook, the PRN injection workbook and a REDCap export. They are not in this repository. Contact the maintainer about access. The tests run without them.
 
-- `ENDOLASERLESS_CODE_ROOT`
-- `ENDOLASERLESS_RUNTIME_ROOT`
-- `ENDOLASERLESS_CLOUD_ROOT`
+## Requirements
 
-Canonical raw inputs live under `Project Vault/Research/endolaserless/data/raw`. The cloud `outputs` directory is an explicit durable publication destination and is not written by ordinary analysis runs.
+- R 4.4 (last run with 4.4.2)
+- CRAN packages tidyverse, readxl, openxlsx, ggprism, lmerTest, broom.mixed, rstatix, skimr, GetoptLong and digest. Their versions are not pinned.
+- The three study workbooks, to run the analysis
 
-## Architecture
+## Install and first run
 
-The project is split across three roles:
+```sh
+git clone https://github.com/nicholas-camarda/endolaserless.git
+cd endolaserless
+Rscript -e 'install.packages(c("tidyverse", "readxl", "openxlsx", "ggprism", "lmerTest", "broom.mixed", "rstatix", "skimr", "GetoptLong", "digest"), repos = "https://cloud.r-project.org")'
+Rscript tests/run_tests.R
+```
 
-1. Local repo
-   Holds canonical scripts, lightweight README figures, and OpenSpec artifacts.
-2. Runtime directory
-   Holds regenerated processed workbooks, logs, scratch outputs, and other non-synced analysis artifacts.
-3. Project Vault record tree
-   Holds canonical raw inputs and, after an explicit publish action, selected durable outputs copied from runtime.
+The tests take a few seconds and end with `PASS all R tests`.
 
-## Track Layout
+## Run the analysis
 
-### NPI Track
+Set two absolute paths. The workbooks go in `data/raw/` under the first; every output is written under the second.
 
-Main entry points:
+```sh
+export ENDOLASERLESS_CLOUD_ROOT=/path/to/study-folder
+export ENDOLASERLESS_RUNTIME_ROOT=/path/to/output-folder
+```
 
-- `scripts/endolaserless_analysis-2.R`
-- `scripts/count_prn_injections.R`
+Run the scripts from the repository root, in this order:
 
-Key runtime destinations:
+```sh
+Rscript scripts/latest_data_intake_audit.R
+Rscript scripts/endolaserless_analysis-2.R
+Rscript scripts/count_prn_injections.R
+```
 
-- Canonical processed branch: `processed_data/npi_project/output-week4_week16_baseline`
-- Canonical analysis output branch: `output/npi_project/output-week4_week16_baseline`
-- Canonical PRN export branch: `output/npi_project/count_prn_injections`
-- Archived compatibility branch: `processed_data/npi_project/archive/output-week4_baseline-legacy-20260408`
+| Script | What it does |
+| --- | --- |
+| `latest_data_intake_audit.R` | Lists the input files it found and which ones the analysis will read. Changes no data. |
+| `endolaserless_analysis-2.R` | Cleans the NPI and injection data and fits the NPI models. |
+| `count_prn_injections.R` | Summarizes PRN injections. Reads a table the previous script writes. |
 
-### Neovascularization Track
+The three together take about a minute on a laptop. Each exits with status 0 and prints nothing when it succeeds.
 
-Scaffold entry point:
+## Outputs
 
-- `scripts/neovascularization_project.R`
+| Folder under the output path | Contents |
+| --- | --- |
+| `output/npi_project/latest_data_intake_audit/` | `latest_data_intake_audit.md`, the file to open first, and its inventory tables |
+| `output/npi_project/output-week4_week16_baseline/` | Model and comparison workbooks, by follow-up window and by all-data or complete-case set |
+| `output/npi_project/count_prn_injections/` | PRN injection tables and `prn_plots.pdf` |
+| `processed_data/npi_project/` | Cleaned tables the models read, and `output_log.txt` |
 
-Expected runtime destinations:
+[Technical notes](docs/technical.md) list the expected input file names and every folder.
 
-- `processed_data/neovascularization_project`
-- `output/neovascularization_project`
+## Limits
 
-This track is exploratory and incomplete. Its audit script is preserved but is not part of the established real-data workflow. The local helper creates runtime layout and previews publishable mirrors without writing to Project Vault by default.
+- The figures in `docs/` are copies of the manuscript figures. The scripts write the tables behind them.
+- `scripts/neovascularization_project.R` and `scripts/neovascularization_data_audit.R` set up folders and inventory data for an analysis of neovascularization outcomes. Its endpoints are not defined and it produces no results.
+- Without the two environment variables the scripts use the maintainer's folder layout ([path settings](docs/technical.md#path-settings)).
 
-## Code And Archive Boundaries
+## Development
 
-- Keep analysis code in this local repo.
-- Keep regenerated workbooks, logs, caches, and scratch outputs in the runtime root.
-- Publish selected artifacts from runtime to `Project Vault/Research/endolaserless/outputs` only through an explicit reviewed action.
-- Treat repo `docs/*.png` as lightweight display mirrors for the README, not as canonical figure-generation sources.
-- Keep cross-project admin backups out of project runtime roots when possible.
+`Rscript tests/run_tests.R` checks path resolution and that no script writes into the repository or the study-data folder. It opens no study data.
 
-For neovascularization published mirrors, transient files such as logs, caches, temp files, and `.DS_Store` should not be copied.
+## License and contact
 
-## NPI Status
-
-The current NPI workflow supports these descriptive and associational findings:
-
-- retinal nonperfusion increased over 3 years despite anti-VEGF therapy
-- q16 eyes showed significant progression while q8 eyes did not
-- q16 eyes required more PRN rescue injections
-- in q16, higher cumulative injections were associated with greater NPI burden
-
-Current publication-display figures in this repo:
-
-![Figure 1](docs/Figure1.png)
-![Figure 2](docs/Figure2.png)
-![Figure 3](docs/Figure3.png)
-![Supplementary Figure 1](docs/SupplementalFigure1.png)
-
-## Usage
-
-1. Ensure R and the required packages are installed.
-2. Confirm the required raw inputs are present under `Project Vault/Research/endolaserless/data/raw`.
-3. Run scripts from the local repo.
-4. Review runtime outputs before mirroring any publication-facing artifacts into repo `docs/` or an optional external publish destination.
-
-Typical entry points:
-
-- `Rscript scripts/latest_data_intake_audit.R`
-- `Rscript scripts/endolaserless_analysis-2.R`
-- `Rscript scripts/count_prn_injections.R`
-- `Rscript tests/run_tests.R`
-- `Rscript -e "parse('scripts/neovascularization_data_audit.R'); source('scripts/neovascularization_project.R')"`
-
-## Validation Notes
-
-- `Rscript tests/run_tests.R` checks canonical path resolution and output-boundary behavior without opening research data.
-- Validation should include checking both direct script outputs and downstream artifacts that consume them.
-- `scripts/latest_data_intake_audit.R` writes a read-only intake report plus inventory CSVs under `output/npi_project/latest_data_intake_audit`.
-- `scripts/endolaserless_analysis-2.R` writes the canonical processed NPI branch under `processed_data/npi_project/output-week4_week16_baseline/`.
-- `scripts/count_prn_injections.R` reads the canonical processed NPI cache from that branch and writes PRN exports under `output/npi_project/count_prn_injections`.
-- The week4-only compatibility branch is archive-only under `processed_data/npi_project/archive/`.
-
-## Dependencies
-
-Common packages include:
-
-- `tidyverse`
-- `readxl`
-- `openxlsx`
-- `ggplot2`
-- `ggprism`
-- `lmerTest`
-
-Additional statistical packages are specified in the scripts that use them.
-
-## License
-
-This repository contains research analysis code. Please contact the authors for usage permissions.
+Released under the [MIT License](LICENSE), which covers the code only. Maintained by Nick Camarda ([@nicholas-camarda](https://github.com/nicholas-camarda)).
