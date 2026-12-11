@@ -1,6 +1,6 @@
 # Endolaserless
 
-R code for the retinal nonperfusion analysis of the Laserless Study ([NCT02976012](https://clinicaltrials.gov/study/NCT02976012)), a randomized trial of aflibercept every 8 weeks (q8) or every 16 weeks (q16) after vitrectomy without endolaser for vitreous hemorrhage from proliferative diabetic retinopathy. The scripts measure how the nonperfusion index (NPI) changed over three years and how that change related to dosing schedule and to as-needed (PRN) injections.
+R code for the retinal nonperfusion analysis of the Laserless Study ([NCT02976012](https://clinicaltrials.gov/study/NCT02976012)), a randomized trial of vitrectomy without endolaser for vitreous hemorrhage from proliferative diabetic retinopathy. After preoperative and intraoperative aflibercept, eyes were randomized to 4 monthly injections then every 8 weeks (q8) or 2 monthly injections then every 16 weeks (q16). The registered trial followed eyes for 52 weeks; these scripts use extended follow-up to measure how the nonperfusion index (NPI) changed over three years and how that change related to dosing schedule and to as-needed (PRN) injections.
 
 <img src="docs/Figure1.png" width="480" alt="NPI for each eye at weeks 4, 52, 104 and 152, with q8 eyes as squares and q16 eyes as circles">
 
